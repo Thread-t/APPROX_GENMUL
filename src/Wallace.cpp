@@ -182,7 +182,10 @@ vector<int> ApproxWallace(map<int, int> Ins, int nIn1, int nIn2, string &file,
         }
     }
 
-    return WallaceCore(Ins, nIn1, nIn2, file, "AWT", truncateBits, approxColumn, debugMode);
+    // Sayak: Safety first XD
+    // Only use the approxColumn for FA substitution if the method includes it (2 or 3). Otherwise, set it to -1 to disable FA substitution.
+    const int effectiveApproxColumn = (approxMethod == 2 || approxMethod == 3) ? approxColumn : -1;
+    return WallaceCore(Ins, nIn1, nIn2, file, "AWT", truncateBits, effectiveApproxColumn, debugMode);
 }
 
 vector<int> Wallace(map<int, int> Ins, int nIn1, int nIn2, string &file) // Get two integer numbers as input sizes and create the Wallace Tree PPA

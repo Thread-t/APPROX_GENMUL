@@ -180,3 +180,80 @@ namespace ApproxConfig {
     }
 
 }
+
+// Sayak: This below namespace implements a runtime audit of emitted full-adder cells. 
+// It verifies that approximate substitution only occurs inside the 
+// configured 0..window column range. It records the column index and whether 
+// the cell was approximate or exact, and provides a verification function to check 
+// for over-approximation or under-approximation.
+namespace ApproxAudit {
+    struct Record {
+        int column;
+        bool approximate;
+    };
+
+    static vector<Record> records;
+    static Stage activeStage = NONE;
+    static int activeOffset = 0;
+
+    void reset()
+    {
+        records.clear();
+        activeStage = NONE;
+        activeOffset = 0;
+    }
+
+    // Sayak:auditStage: identifies PPA or RCA.
+    // auditOffset: converts an RCA-local weight to an absolute multiplier column.
+    void setStage(Stage stage, int rcaOffset)
+    {
+        activeStage = stage;
+        activeOffset = rcaOffset;
+    }
+
+    Stage currentStage() { return activeStage; }
+    int currentOffset() { return activeOffset; }
+
+    void record(int column, bool approximate)
+    {
+        if (activeStage != NONE)
+            records.push_back({column + activeOffset, approximate});
+    }
+
+    void record(Stage stage, int offset, int column, bool approximate)
+    {
+        if (stage != NONE)
+            records.push_back({column + offset, approximate});
+    }
+
+    string verify(int window)
+    {
+        string errors;
+        int approximateCount = 0;
+
+        for (const Record &record : records)
+        {
+            if (record.approximate)
+                ++approximateCount;
+
+            if (record.approximate && record.column > window)
+            {
+                errors += "OVER-APPROXIMATION: approximate full-adder at column "
+                       + to_string(record.column) + " is outside window 0.."
+                       + to_string(window) + "\n";
+            }
+            else if (!record.approximate && record.column <= window)
+            {
+                errors += "UNDER-APPROXIMATION: exact full-adder at column "
+                       + to_string(record.column) + " is inside window 0.."
+                       + to_string(window) + "\n";
+            }
+        }
+
+        if (approximateCount == 0 && window > 0)
+            errors += "NOTHING APPROXIMATED: window 0.." + to_string(window)
+                   + " was requested but no full-adder was substituted\n";
+
+        return errors;
+    }
+}

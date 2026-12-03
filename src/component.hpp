@@ -3,6 +3,7 @@
 
 
 #include "partial.hpp"
+#include "ApproxConfig.hpp"
 #include <string>
 #include <sstream>
 #include <iostream>
@@ -28,8 +29,12 @@ class Component
 // class HalfAdder is a child for Component
 class HalfAdder : public Component
 {
+  private:
+    ApproxAudit::Stage auditStage = ApproxAudit::NONE;
+    int auditOffset = 0;
+
   public:
-    HalfAdder(vector<PartialProduct> ins): Component(ins) {}
+    HalfAdder(vector<PartialProduct> ins);
     string returnVerilogCode (map<int, string>& signalMap, int ID);
 
 };
@@ -41,10 +46,11 @@ class FullAdder : public Component
     bool approximate = false;
     bool constantThirdInput = false;
     bool debugMode = false;  // FVLIDAC debug: use debug wrapper (approx + revert) instead of bare approx
+    ApproxAudit::Stage auditStage = ApproxAudit::NONE;
+    int auditOffset = 0;
 
   public:
-    FullAdder(vector<PartialProduct> ins, bool approx = false, bool constantThird = false, bool debug = false):
-      Component(ins), approximate(approx), constantThirdInput(constantThird), debugMode(debug) {}
+    FullAdder(vector<PartialProduct> ins, bool approx = false, bool constantThird = false, bool debug = false);
     void SetApproximate(bool approx) { this->approximate = approx; }
     string returnVerilogCode (map<int, string>& signalMap, int ID);
     // Returns names of private intermediate wires needed in DEBUG mode (empty otherwise).
