@@ -7,6 +7,20 @@ Component::Component(vector<PartialProduct> ins)
     this->inputs = ins;
 }
 
+HalfAdder::HalfAdder(vector<PartialProduct> ins)
+    : Component(ins)
+{
+    auditOffset = ApproxAudit::currentOffset();
+    auditStage = ApproxAudit::currentStage();
+}
+
+FullAdder::FullAdder(vector<PartialProduct> ins, bool approx, bool constantThird, bool debug)
+    : Component(ins), approximate(approx), constantThirdInput(constantThird), debugMode(debug)
+{
+    auditOffset = ApproxAudit::currentOffset();
+    auditStage = ApproxAudit::currentStage();
+}
+
 vector<PartialProduct> Component::returnOutputs()
 {
     return this->outputs;
@@ -141,6 +155,8 @@ void CarryOperator::SetOutputs()
 
 string HalfAdder::returnVerilogCode(map<int, string>& signalMap, int ID)
 {
+    const int weight = this->inputs[0].returnWeight();
+    ApproxAudit::record(this->auditStage, this->auditOffset, weight, false);
     string out = "  HalfAdder U" + to_string(ID) + " (" + signalMap[this->inputs[0].returnNo()] + ", " + signalMap[this->inputs[1].returnNo()] + ", " + signalMap[this->outputs[0].returnNo()] + ", " + signalMap[this->outputs[1].returnNo()] + ");";
     return out;
 }
@@ -151,16 +167,19 @@ string HalfAdder::returnVerilogCode(map<int, string>& signalMap, int ID)
 // string with the format "approx_fa_<id>".
 string FullAdder::returnVerilogCode(map<int, string>& signalMap, int ID)
 {
-    // Full adders are only approximated when explicitly marked for the lower Dadda columns.
+    // Full adders are only approximated when explicitly marked for.
     // All higher columns remain exact, and half adders are never marked approximate.
     int weight = this->inputs[0].returnWeight();
+
+    const string approxName = ApproxConfig::getModuleForWeight(weight);
+    const bool emittedApproximate = this->approximate && !approxName.empty();
+    ApproxAudit::record(this->auditStage, this->auditOffset, weight, emittedApproximate);
 
     // Sayak: <!! critical> for approximation we will use 1'b0 to act like a Half adder
     string thirdInput = this->constantThirdInput ? "1'b0" : signalMap[this->inputs[2].returnNo()];
 
     if (this->approximate)
     {
-        string approxName = ApproxConfig::getModuleForWeight(weight);
         if (!approxName.empty() && this->debugMode)
         {
             // Sayak --> FVLIDAC DEBUG mode (IEEE 10506204):
@@ -252,9 +271,9 @@ string Counter::returnVerilogCode(map<int, string>& signalMap, int ID)
 {
     string out = "";
     if (this->inputs.size()==7)
-        out = "  Counter U" + to_string(ID) + " (" + signalMap[this->inputs[0].returnNo()] + ", " + signalMap[this->inputs[1].returnNo()] + ", " + signalMap[this->inputs[2].returnNo()]+ ", " + signalMap[this->inputs[3].returnNo()]+ ", " + signalMap[this->inputs[4].returnNo()]+ ", " + signalMap[this->inputs[5].returnNo()]+ ", " + signalMap[this->inputs[6].returnNo()] + ", " + signalMap[this->outputs[0].returnNo()] + ", " + signalMap[this->outputs[1].returnNo()]+ ", " + signalMap[this->outputs[2].returnNo()] + ");";
+        out = "  Counter U" + to_string(ID) + " (" + signalMap[this->inputs[0].returnNo()] + ", " + signalMap[this->inputs[1].returnNo()] + ", " + signalMap[this->inputs[2].returnNo()]+ ", " + signalMap[this->inputs[3].returnNo()]+ ", " + signalMap[this->inputs[4].returnNo()]+ ", " + signalMap[this->inputs[5].returnNo()] + ", " + signalMap[this->inputs[6].returnNo()] + ", " + signalMap[this->outputs[0].returnNo()] + ", " + signalMap[this->outputs[1].returnNo()]+ ", " + signalMap[this->outputs[2].returnNo()] + ");";
     else
-        out = "  Counter U" + to_string(ID) + " (" + signalMap[this->inputs[0].returnNo()] + ", " + signalMap[this->inputs[1].returnNo()] + ", " + signalMap[this->inputs[2].returnNo()]+ ", " + signalMap[this->inputs[3].returnNo()]+ ", " + signalMap[this->inputs[4].returnNo()]+ ", " + signalMap[this->inputs[5].returnNo()]+ ", 1b'0" + ", " + signalMap[this->outputs[0].returnNo()] + ", " + signalMap[this->outputs[1].returnNo()]+ ", " + signalMap[this->outputs[2].returnNo()] + ");";
+        out = "  Counter U" + to_string(ID) + " (" + signalMap[this->inputs[0].returnNo()] + ", " + signalMap[this->inputs[1].returnNo()] + ", " + signalMap[this->inputs[2].returnNo()]+ ", " + signalMap[this->inputs[3].returnNo()]+ ", " + signalMap[this->inputs[4].returnNo()]+ ", " + signalMap[this->inputs[5].returnNo()] + ", 1b'0" + ", " + signalMap[this->outputs[0].returnNo()] + ", " + signalMap[this->outputs[1].returnNo()]+ ", " + signalMap[this->outputs[2].returnNo()] + ");";
     return out;
 }
 

@@ -190,7 +190,11 @@ vector<int> ApproxArray(map<int, int> Ins, int nIn1, int nIn2, string &file, boo
         }
     }
     
-    return ArrayCore(Ins, nIn1, nIn2, file, sign, truncateBits, approxColumn, approxMethod, debugMode);
+    // Sayak: Safety first XD
+    // Only use the approxColumn for FA substitution if the method includes it (2 or 3). 
+    // Otherwise, set it to -1 to disable FA substitution.
+    const int effectiveApproxColumn = (approxMethod == 2 || approxMethod == 3) ? approxColumn : -1;
+    return ArrayCore(Ins, nIn1, nIn2, file, sign, truncateBits, effectiveApproxColumn, approxMethod, debugMode);
 }
 
 vector<int> Array(map<int, int> Ins, int nIn1, int nIn2, string &file, bool sign)

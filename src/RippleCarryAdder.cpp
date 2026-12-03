@@ -24,7 +24,7 @@ int CreateRippleCarryAdder(int nIn1, int nIn2, string &file, int approxColumn, b
     {
         // Sayak: Logic to check if approximation request exists ?
         const int absoluteWeight = curentWeight + bypassedLowColumns;
-        const bool useApproxFA = approxColumn >= 0 && absoluteWeight < approxColumn &&
+        const bool useApproxFA = approxColumn >= 0 && absoluteWeight <= approxColumn &&
                                  !ApproxConfig::getModuleForWeight(absoluteWeight).empty();
                                  
         if (LevelizedPartials[curentWeight].size() == 2) //if there are two partial products with the same weights

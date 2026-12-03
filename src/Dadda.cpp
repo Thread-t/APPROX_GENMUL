@@ -244,9 +244,11 @@ vector<int> ApproxDadda(map<int, int> Ins, int nIn1, int nIn2, string &file, int
         }
     }
 
-    // The approximation is applied only to full-adder reduction nodes in columns [0 .. approxColumn-1].
-    // Columns >= approxColumn remain exact, and half-adders stay exact throughout.
-    return DaddaCore(Ins, nIn1, nIn2, file, "ADT", truncateBits, approxColumn, debugMode);
+    // Sayak: Safety first XD
+    // Only use the approxColumn for FA substitution if the method includes it (2 or 3). 
+    // Otherwise, set it to -1 to disable FA substitution.
+    const int effectiveApproxColumn = (approxMethod == 2 || approxMethod == 3) ? approxColumn : -1;
+    return DaddaCore(Ins, nIn1, nIn2, file, "ADT", truncateBits, effectiveApproxColumn, debugMode);
 }
 
 // Sayak: The following function implements the Dadda multiplier algorithm without any approximation methods.

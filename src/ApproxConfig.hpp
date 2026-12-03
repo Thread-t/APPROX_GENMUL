@@ -42,4 +42,19 @@ namespace ApproxConfig {
     void enableDebugMode();
 }
 
+// Runtime audit of emitted full-adder cells. It verifies that approximate
+// substitution only occurs inside the configured 0..window column range.
+namespace ApproxAudit {
+    //Sayak: get the Stage of the PPA or RCA. NONE=not active, TREE=approx in PPA, RCA=approx in RCA.
+    enum Stage { NONE = 0, TREE = 1, RCA = 2 };
+
+    void reset();
+    void setStage(Stage stage, int rcaOffset = 0);
+    Stage currentStage();
+    int currentOffset();
+    void record(int column, bool approximate);
+    void record(Stage stage, int offset, int column, bool approximate);
+    string verify(int window); // Empty string means OK.
+}
+
 #endif

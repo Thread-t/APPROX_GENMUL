@@ -1,5 +1,7 @@
 #include "ModuleConnector.hpp"
 #include "ApproxConfig.hpp"
+#include <iostream>
+#include <stdexcept>
 
 //first stage => 1: Simple PPG (unsigned)    2:simple PPG (signed)
 //second stage => 1: Array    2:Wallace   3: Dadda
@@ -25,6 +27,10 @@ string moduleConnector(int nIn1, int nIn2, int firstStage, int secondStage, int 
 
     string firstStageName, secondStageName, thirdStageName;
 
+    //Sayak: Audit of the FULL ADDERs is active or not??
+    const bool auditActive = approxRequested && (approxMethod == 2 || approxMethod == 3);
+    ApproxAudit::reset();
+
     string file = ""; //the content of the final verilog file
     //adding compilation version
     file+="//Compilation time: "+GLOBAL_COMPILATION_TIME+"\n";
@@ -42,7 +48,10 @@ string moduleConnector(int nIn1, int nIn2, int firstStage, int secondStage, int 
     // They are only configured when an approximation column is explicitly requested.
     if (approxRequested)
     {
-        ApproxConfig::configureApproxFA(approxColumn, approxCout, approxSum);
+        if (approxMethod == 2 || approxMethod == 3)
+            ApproxConfig::configureApproxFA(approxColumn, approxCout, approxSum);
+        else
+            ApproxConfig::clear();
         GenerateApproxModules(file);
 
         // Sayak: DEBUG mode : emit revert-cell modules.
@@ -82,6 +91,7 @@ string moduleConnector(int nIn1, int nIn2, int firstStage, int secondStage, int 
     /////////////////////////////////////////////////////
     //Implementing the second stage of multiplier
     vector<int> PPAInfo;
+    ApproxAudit::setStage(auditActive ? ApproxAudit::TREE : ApproxAudit::NONE);
     switch (secondStage)
     {
     case 1:
@@ -113,12 +123,18 @@ string moduleConnector(int nIn1, int nIn2, int firstStage, int secondStage, int 
         secondStageName = "AWT";
         break;
     }
+    ApproxAudit::setStage(ApproxAudit::NONE);
 
     //cout << "Partial Product accumulation: DONE" << endl;
+    ApproxAudit::setStage(ApproxAudit::NONE);
     PartialProduct::SetCountZero();
     /////////////////////////////////////////////////////
     //Implementing the third stage of multiplier
     int nAdd;
+    if (auditActive && thirdStage == 1)
+        ApproxAudit::setStage(ApproxAudit::RCA, PPAInfo[2]);
+    else
+        ApproxAudit::setStage(ApproxAudit::NONE);
     switch (thirdStage)
     {
     case 1:
@@ -154,6 +170,7 @@ string moduleConnector(int nIn1, int nIn2, int firstStage, int secondStage, int 
         thirdStageName = "SE";
         break;
     }
+    ApproxAudit::setStage(ApproxAudit::NONE);
     //cout << "Final Stage Adder: DONE" << endl;
     /////////////////////////////////////////////////////
     //Generating the main Multiplier module
@@ -180,6 +197,20 @@ string moduleConnector(int nIn1, int nIn2, int firstStage, int secondStage, int 
     file += "This are SHA256 message digests computed for all source files to see the version of a file in genmul.\n";
     file += GLOBAL_SHA256_DETAILED;
     file += "---------------------------------------------------------------------------------------------------*/\n";
+
+    //Sayak: if get error from ApproxAudit::verify, 
+    //then throw a runtime_error exception to indicate that 
+    //the audit failed and no file was written.
+    if (auditActive)
+    {
+        const string auditErrors = ApproxAudit::verify(approxColumn);
+        if (!auditErrors.empty())
+        {
+            cerr << "[approx audit] FAIL\n" << auditErrors;
+            throw runtime_error("Approximation audit failed for window 0.."
+                                + to_string(approxColumn) + ". No file was written.");
+        }
+    }
 
     return file;
 }

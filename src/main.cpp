@@ -240,9 +240,18 @@ int main(int argc, char **argv)
     const std::string name = GenMulNameMaker(
         in1Size, in2Size, firstStage, secondStage, thirdStage,
         approxColumn, approxCout, approxSum, approxMethod, debugMode);
-    const std::string finalCode = GenMul(
-        in1Size, in2Size, firstStage, secondStage, thirdStage,
-        approxColumn, approxCout, approxSum, approxMethod, debugMode);
+    std::string finalCode;
+    try
+    {
+        finalCode = GenMul(
+            in1Size, in2Size, firstStage, secondStage, thirdStage,
+            approxColumn, approxCout, approxSum, approxMethod, debugMode);
+    }
+    catch (const std::exception &e)
+    {
+        std::cerr << e.what() << std::endl;
+        return 2;
+    }
 
     std::ofstream file(name);
 
