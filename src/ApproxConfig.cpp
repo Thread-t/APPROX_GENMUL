@@ -214,11 +214,11 @@ namespace ApproxAudit {
     Stage currentStage() { return activeStage; }
     int currentOffset() { return activeOffset; }
 
-    void record(int column, bool approximate)
-    {
-        if (activeStage != NONE)
-            records.push_back({column + activeOffset, approximate});
-    }
+    // void record(int column, bool approximate)
+    // {
+    //     if (activeStage != NONE)
+    //         records.push_back({column + activeOffset, approximate});
+    // }
 
     void record(Stage stage, int offset, int column, bool approximate)
     {

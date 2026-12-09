@@ -7,7 +7,7 @@
 
 using namespace std;
 
-// Store approximate full-adder truth tables and mapping from weight -> module name.
+// Sayak: Store approximate full-adder truth tables and mapping from weight -> module name.
 namespace ApproxConfig {
     void clear();
     
@@ -42,7 +42,7 @@ namespace ApproxConfig {
     void enableDebugMode();
 }
 
-// Runtime audit of emitted full-adder cells. It verifies that approximate
+// Sayak: Runtime audit of emitted full-adder cells. It verifies that approximate
 // substitution only occurs inside the configured 0..window column range.
 namespace ApproxAudit {
     //Sayak: get the Stage of the PPA or RCA. NONE=not active, TREE=approx in PPA, RCA=approx in RCA.
@@ -52,7 +52,7 @@ namespace ApproxAudit {
     void setStage(Stage stage, int rcaOffset = 0);
     Stage currentStage();
     int currentOffset();
-    void record(int column, bool approximate);
+    //void record(int column, bool approximate);
     void record(Stage stage, int offset, int column, bool approximate);
     string verify(int window); // Empty string means OK.
 }
