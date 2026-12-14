@@ -418,7 +418,10 @@ void GenerateComponents(map<int, string>& signalMap, vector<Component *>& compLi
     for (auto &comp : compList)
     {
         s = comp->returnVerilogCode(signalMap, ComponentID);
-        temp = temp + s + "\n";
+        //temp = temp + s + "\n";
+        //Sayak: Speed up in generation of verilog for large scale
+        temp += s;
+        temp += '\n';
         ComponentID++;
     }
     file += temp + "\n";
