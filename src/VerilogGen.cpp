@@ -4,7 +4,7 @@
 
 
 //////////////////////// : Sayak: DOI <17 : 08 :2026> ///////////////////////////////
-// Sayak: Template for generating approximate modules as per Digital Logic Format logic
+// Sayak: Template for generating approximate modules as per Functional Approximation logic
 void GenerateApproxModule(const string &moduleName, const vector<int> &truthTable, string &file)
 {
     file += "module " + moduleName + "(X, Y, Z, S, Cout);\n";
@@ -260,6 +260,7 @@ map<int, string> generateWires(int nIn1, int nIn2, vector<int> signalIDs, vector
         outputIDs.push_back(i.returnNo());
         mapIDweight[i.returnNo()] = i.returnWeight();
     }
+    
     map<int, string> signalMap; //a hash to map signal IDs to real names
     for (auto i : signalIDs)
     {
@@ -267,7 +268,8 @@ map<int, string> generateWires(int nIn1, int nIn2, vector<int> signalIDs, vector
             signalMap[i] = "IN1[" + to_string(i) + "]";
         else if (i >= nIn1 && i < nIn1 + nIn2)
             signalMap[i] = "IN2[" + to_string(i - nIn1) + "]";
-        else if (find(outputIDs.begin(), outputIDs.end(), i) != outputIDs.end()) //if the signal is an output signal
+        //else if (find(outputIDs.begin(), outputIDs.end(), i) != outputIDs.end()) //if the signal is an output signal
+        else if (mapIDweight.count(i))         //Sayak: decreased the time complexity from O(n) to O(log n) for checking if the signal is an output signal
             signalMap[i] = "Out[" + to_string(mapIDweight[i]) + "]";
         else //if signal is an indermediate signal
         {
@@ -307,7 +309,8 @@ map<int, string> generateWires(int nIn1, int nIn2, vector<int> signalIDs, map<in
             signalMap[i] = "IN1[" + to_string(i) + "]";
         else if (i >= nIn1 && i < nIn1 + nIn2)
             signalMap[i] = "IN2[" + to_string(i - nIn1) + "]";
-        else if (find(outputIDs.begin(), outputIDs.end(), i) != outputIDs.end()) //if the signal is an output signal
+        //else if (find(outputIDs.begin(), outputIDs.end(), i) != outputIDs.end()) //if the signal is an output signal
+        else if (outputIDsMap.count(i))         //Sayak: decreased the time complexity from O(n) to O(log n) for checking if the signal is an output signal
         {
             signalMap[i] = "P" + to_string(outputIDsMap[i]) + "[" + to_string(track[outputIDsMap[i]]++) + "]";
         }
@@ -364,11 +367,14 @@ map<int, string> generateWires(map<int, int> Ins, vector<int> signalIDs, vector<
     {
         if (i < count)
             signalMap[i] = "IN" + to_string(inputIDsMap[i]) + "[" + to_string(inputIDsMap2[i]) + "]";
-        else if (find(output1IDs.begin(), output1IDs.end(), i) != output1IDs.end())
+        
+        //else if (find(output1IDs.begin(), output1IDs.end(), i) != output1IDs.end())
+        else if (mapIDOut1.count(i)) //Sayak: decreased the time complexity from O(n) to O(log n) for checking if the signal is an output signal
         {
             signalMap[i] = "Out1[" + to_string(mapIDOut1[i]) + "]";
         }
-        else if (find(output2IDs.begin(), output2IDs.end(), i) != output2IDs.end())
+        //else if (find(output2IDs.begin(), output2IDs.end(), i) != output2IDs.end())
+        else if (mapIDOut2.count(i)) //Sayak: decreased the time complexity from O(n) to O(log n) for checking if the signal is an output signal
         {
             signalMap[i] = "Out2[" + to_string(mapIDOut2[i]) + "]";
         }
@@ -419,7 +425,7 @@ void GenerateComponents(map<int, string>& signalMap, vector<Component *>& compLi
     {
         s = comp->returnVerilogCode(signalMap, ComponentID);
         //temp = temp + s + "\n";
-        //Sayak: Speed up in generation of verilog for large scale
+        //Sayak: Speed up in generation of verilog for large scale<128 bit or 256 bit>
         temp += s;
         temp += '\n';
         ComponentID++;
